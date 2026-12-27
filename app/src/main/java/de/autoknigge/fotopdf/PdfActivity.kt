@@ -238,7 +238,7 @@ class PdfActivity : AppCompatActivity() {
                 progress.visibility = View.GONE
                 updateUi()
                 result
-                    .onSuccess { showDone(it) }
+                    .onSuccess { r -> AdManager.showInter(this) { showDone(r) } }
                     .onFailure {
                         Toast.makeText(
                             this,
