@@ -64,5 +64,12 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".CollageActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:label="Collage und Text"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

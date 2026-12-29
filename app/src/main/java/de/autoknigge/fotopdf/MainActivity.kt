@@ -35,6 +35,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tileCrop).setOnClickListener {
             startActivity(Intent(this, CropActivity::class.java))
         }
+        findViewById<View>(R.id.tileCollage).setOnClickListener {
+            startActivity(Intent(this, CollageActivity::class.java))
+        }
 
         mapOf(
             R.id.tvAbout to URL_HOME,

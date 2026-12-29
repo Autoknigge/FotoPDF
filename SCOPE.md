@@ -27,6 +27,13 @@ Muster wie Video-Teiler: GitHub-Build (Actions), Gratis-Version mit AdMob-Banner
 - Rahmen: Kein / Dünn / Mittel / Breit, 7 Farben (Weiß, Creme, Schwarz, Gold, Tannengrün, Braun, Rot); Vorschau = Ergebnis
 - Speichern als JPEG in „Bilder/Fotos zu PDF“ (volle Auflösung bis 3000 px), danach Teilen oder direkt „In PDF“
 
+**Collage & Text (Kachel im Startmenü)**
+- Bis zu 6 Fotos wählen (oder 1 Foto nur beschriften); Anordnungen: 1 Foto, 2 neben-/übereinander, 3 (eins groß / nebeneinander), 4 und 6 im Raster
+- Feld in der Vorschau antippen: Foto tauschen
+- Format (1:1, 4:5, 5:4, 3:2, 2:3, 16:9, 9:16, A4 hoch), Abstand, Hintergrundfarbe
+- Beschriftung: Text oben/Mitte/unten, Größe, 4 Farben
+- Speichern als JPEG (lange Seite 2400 px) in „Bilder/Fotos zu PDF“, danach Teilen oder „In PDF“; alles lokal
+
 **Werbung / Rechtliches**
 - AdMob-Banner am Fuß, immer sichtbar (Platz ist fest reserviert)
 - Google-Einwilligungsabfrage (UMP) beim Start, Eintrag „Werbe-Einstellungen" erscheint, wo vorgeschrieben
