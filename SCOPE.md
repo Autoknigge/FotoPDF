@@ -51,4 +51,4 @@ Muster wie Video-Teiler: GitHub-Build (Actions), Gratis-Version mit AdMob-Banner
 - Eigene Kamera-Aufnahme für Fotos, Filter, Helligkeit/Korrekturen, Text/Sticker, PDF-Passwort, Texterkennung, Drag-and-drop-Sortierung
 - Mehrsprachigkeit
 
-- Collage: Trennlinien verschiebbar, Foto-Ausschnitt ziehen/zoomen (bis 4-fach), 7 Schriftarten (3 mitgeliefert, OFL).
+- Collage: Trennlinien verschiebbar, Foto-Ausschnitt ziehen/zoomen (bis 4-fach), 13 Schriftarten (9 mitgeliefert, OFL); Text frei verschiebbar, Größe per Zwei-Finger-Geste, Stil: Weiß auf Schwarz, Schwarz auf Weiß, Weiß, Schwarz.

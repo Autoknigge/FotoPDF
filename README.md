@@ -37,4 +37,4 @@ Keystore sicher aufbewahren – ohne ihn gibt es keine Updates.
 Das Projekt wurde ohne Android-SDK geschrieben und noch nicht kompiliert. Der erste GitHub-Lauf zeigt, ob noch ein Versions- oder Tippfehler zu beheben ist.
 
 ## Schriften
-In der Collage mitgeliefert (SIL Open Font License 1.1): Amatic SC (Vernon Adams), Fredoka One (Milena Brandão), Source Serif Pro (Adobe).
+In der Collage mitgeliefert (SIL Open Font License 1.1): Amatic SC, Fredoka One, Source Serif Pro, Chewy, Permanent Marker, Great Vibes, Dancing Script, Pacifico, Caveat.

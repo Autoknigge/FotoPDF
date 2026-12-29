@@ -61,7 +61,7 @@
         android:paddingTop="2dp"
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
-        android:text="Antippen: Foto tauschen · Ziehen: Ausschnitt · Zwei Finger: zoomen · Weißen Griff ziehen: Größe der Felder"
+        android:text="Antippen: Foto tauschen · Ziehen: Ausschnitt · Zwei Finger: zoomen · Weißen Griff ziehen: Größe der Felder · Text ziehen, mit zwei Fingern Größe ändern"
         android:textColor="@color/text_gedimmt"
         android:textSize="12sp" />
 
@@ -167,36 +167,9 @@
                 android:layout_marginTop="6dp"
                 android:scrollbars="none">
                 <LinearLayout
-                    android:id="@+id/llTextPos"
+                    android:id="@+id/llTextStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="6dp" />
-            </HorizontalScrollView>
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:scrollbars="none">
-                <LinearLayout
-                    android:id="@+id/llTextSize"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="6dp" />
-            </HorizontalScrollView>
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:scrollbars="none">
-                <LinearLayout
-                    android:id="@+id/llTextColor"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="14dp"
                     android:paddingEnd="6dp" />

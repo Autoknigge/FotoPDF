@@ -109,21 +109,6 @@ class CollageActivity : AppCompatActivity() {
         0xFFFFFFFF.toInt(), 0xFFF3EFE0.toInt(), 0xFF111111.toInt(), 0xFFD4AF37.toInt(),
         0xFF1F4D3A.toInt(), 0xFF6B4A2F.toInt(), 0xFFA63D2F.toInt()
     )
-    private val textColors = listOf(0xFFFFFFFF.toInt(), 0xFF111111.toInt(), 0xFFD4AF37.toInt(), 0xFFE53935.toInt())
-    private val textPositions = listOf("Oben", "Mitte", "Unten")
-    private val textSizes = listOf("Klein" to 0.04f, "Mittel" to 0.065f, "Groß" to 0.1f)
-    private val fontNames = listOf("Standard", "Schmal", "Rund", "Serif", "Handschrift", "Schreibmaschine", "Kursiv")
-    private val fontScale = listOf(1f, 1.1f, 1f, 1f, 1.4f, 0.9f, 1f)
-
-    private fun fontFace(i: Int): Typeface = when (i) {
-        0 -> Typeface.DEFAULT_BOLD
-        1 -> Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        2 -> ResourcesCompat.getFont(this, R.font.fredoka_one) ?: Typeface.DEFAULT_BOLD
-        3 -> ResourcesCompat.getFont(this, R.font.source_serif_bold) ?: Typeface.SERIF
-        4 -> ResourcesCompat.getFont(this, R.font.amatic_bold) ?: Typeface.DEFAULT
-        5 -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        else -> Typeface.create(Typeface.DEFAULT, Typeface.BOLD_ITALIC)
-    }
 
     private lateinit var adManager: AdManager
     private lateinit var preview: ImageView
@@ -136,10 +121,9 @@ class CollageActivity : AppCompatActivity() {
     private var fmtIndex = 0
     private var gapIndex = 2
     private var bgIndex = 2
-    private var posIndex = 2
-    private var sizeIndex = 1
-    private var textColorIndex = 0
-    private var fontIndex = 0
+    private val textLayer = TextLayer()
+    private var lastTextRect: RectF? = null
+    private var dragText = false
     private var sp = layouts[1].defaults.copyOf()
     private val zoom = FloatArray(6) { 1f }
     private val panX = FloatArray(6)
@@ -161,11 +145,9 @@ class CollageActivity : AppCompatActivity() {
     private val layoutViews = ArrayList<TextView>()
     private val formatViews = ArrayList<TextView>()
     private val gapViews = ArrayList<TextView>()
-    private val posViews = ArrayList<TextView>()
-    private val sizeViews = ArrayList<TextView>()
+    private val styleViews = ArrayList<TextView>()
     private val fontViews = ArrayList<TextView>()
     private val bgDots = ArrayList<View>()
-    private val textDots = ArrayList<View>()
 
     private val multiPicker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(6)) { uris ->
         if (uris.isNotEmpty()) loadAll(uris) else if (photos.isEmpty()) finish()
@@ -192,7 +174,10 @@ class CollageActivity : AppCompatActivity() {
         scaler = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(d: ScaleGestureDetector): Boolean {
                 val i = dragCell
-                if (i >= 0 && i < photos.size) {
+                if (dragText) {
+                    textLayer.size = (textLayer.size * d.scaleFactor).coerceIn(0.02f, 0.3f)
+                    refresh()
+                } else if (i >= 0 && i < photos.size) {
                     zoom[i] = (zoom[i] * d.scaleFactor).coerceIn(1f, 4f)
                     clampPan(i)
                     refresh()
@@ -207,8 +192,9 @@ class CollageActivity : AppCompatActivity() {
                     v.parent?.requestDisallowInterceptTouchEvent(true)
                     downX = ev.x; downY = ev.y; lastX = ev.x; lastY = ev.y
                     moved = false; multi = false
-                    dragDiv = hitDivider(ev.x, ev.y)
-                    dragCell = if (dragDiv == null) cellAt(ev.x, ev.y) else -1
+                    dragText = textHit(ev.x, ev.y)
+                    dragDiv = if (dragText) null else hitDivider(ev.x, ev.y)
+                    dragCell = if (dragText || dragDiv != null) -1 else cellAt(ev.x, ev.y)
                 }
                 MotionEvent.ACTION_POINTER_DOWN -> { multi = true; moved = true }
                 MotionEvent.ACTION_MOVE -> {
@@ -216,39 +202,38 @@ class CollageActivity : AppCompatActivity() {
                         if (!moved && hypot(ev.x - downX, ev.y - downY) > slop) moved = true
                         if (moved) {
                             val dd = dragDiv
-                            if (dd != null) moveDivider(dd, ev.x, ev.y)
+                            if (dragText) moveText(ev.x - lastX, ev.y - lastY)
+                            else if (dd != null) moveDivider(dd, ev.x, ev.y)
                             else if (dragCell >= 0) panCell(dragCell, ev.x - lastX, ev.y - lastY)
                         }
                     }
                     lastX = ev.x; lastY = ev.y
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved && !multi && dragDiv == null && dragCell >= 0) {
+                    if (!moved && !multi && !dragText && dragDiv == null && dragCell >= 0) {
                         pendingCell = dragCell
                         cellPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                     v.performClick()
-                    dragDiv = null; dragCell = -1; multi = false
+                    dragDiv = null; dragCell = -1; multi = false; dragText = false
                 }
-                MotionEvent.ACTION_CANCEL -> { dragDiv = null; dragCell = -1; multi = false }
+                MotionEvent.ACTION_CANCEL -> { dragDiv = null; dragCell = -1; multi = false; dragText = false }
             }
             true
         }
         etText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) { refresh() }
+            override fun afterTextChanged(s: Editable?) { textLayer.text = s?.toString().orEmpty(); refresh() }
         })
 
         chips(R.id.llLayouts, layouts.map { it.label }, layoutViews, { layIndex }) { setLayout(it); refresh() }
         chips(R.id.llFormats, formats.map { it.label }, formatViews, { fmtIndex }) { fmtIndex = it; refresh() }
         chips(R.id.llGaps, gaps.map { it.first }, gapViews, { gapIndex }) { gapIndex = it; refresh() }
         dots(R.id.llBg, bgColors, bgDots, { bgIndex }) { bgIndex = it; refresh() }
-        chips(R.id.llTextFont, fontNames, fontViews, { fontIndex }) { fontIndex = it; refresh() }
-        fontViews.forEachIndexed { i, v -> v.typeface = fontFace(i) }
-        chips(R.id.llTextPos, textPositions, posViews, { posIndex }) { posIndex = it; refresh() }
-        chips(R.id.llTextSize, textSizes.map { it.first }, sizeViews, { sizeIndex }) { sizeIndex = it; refresh() }
-        dots(R.id.llTextColor, textColors, textDots, { textColorIndex }) { textColorIndex = it; refresh() }
+        chips(R.id.llTextFont, Fonts.names, fontViews, { textLayer.font }) { textLayer.font = it; refresh() }
+        fontViews.forEachIndexed { i, v -> v.typeface = Fonts.face(this, i) }
+        chips(R.id.llTextStyle, TextDraw.styleNames, styleViews, { textLayer.style }) { textLayer.style = it; refresh() }
 
         adManager = AdManager(this, findViewById<FrameLayout>(R.id.adContainer), null)
         Intro.run(this) { adManager.start() }
@@ -375,6 +360,21 @@ class CollageActivity : AppCompatActivity() {
             if (cellRaw(i, bmp.width, bmp.height).contains(p[0], p[1])) return i
         }
         return -1
+    }
+
+    private fun textHit(x: Float, y: Float): Boolean {
+        val r = lastTextRect ?: return false
+        val p = toBmp(x, y) ?: return false
+        val tol = dp(12) / p[2]
+        return RectF(r).apply { inset(-tol, -tol) }.contains(p[0], p[1])
+    }
+
+    private fun moveText(dx: Float, dy: Float) {
+        val bmp = previewBmp ?: return
+        val p = toBmp(0f, 0f) ?: return
+        textLayer.cx = (textLayer.cx + dx / p[2] / bmp.width).coerceIn(0f, 1f)
+        textLayer.cy = (textLayer.cy + dy / p[2] / bmp.height).coerceIn(0f, 1f)
+        refresh()
     }
 
     private fun hitDivider(x: Float, y: Float): Div? {
@@ -539,8 +539,8 @@ class CollageActivity : AppCompatActivity() {
                 c.drawText("+", r.centerX(), r.centerY() + tp.textSize / 3f, tp)
             }
         }
-        drawText(c, w, h)
-        if (forPreview) drawHandles(c, w, h)
+        val tr = TextDraw.draw(c, this, textLayer, w, h)
+        if (forPreview) { lastTextRect = tr; drawHandles(c, w, h) }
         return bmp
     }
 
@@ -582,31 +582,6 @@ class CollageActivity : AppCompatActivity() {
         val left = ((src.width - sw) * (px + 1f) / 2f).coerceIn(0f, src.width - sw)
         val top = ((src.height - sh) * (py + 1f) / 2f).coerceIn(0f, src.height - sh)
         c.drawBitmap(src, Rect(left.toInt(), top.toInt(), (left + sw).toInt(), (top + sh).toInt()), dst, paint)
-    }
-
-    private fun drawText(c: Canvas, w: Int, h: Int) {
-        val t = etText.text?.toString()?.trim().orEmpty()
-        if (t.isEmpty()) return
-        val col = textColors[textColorIndex]
-        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = col
-            textSize = w * textSizes[sizeIndex].second * fontScale[fontIndex]
-            typeface = fontFace(fontIndex)
-            val shadow = if (col == 0xFF111111.toInt()) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
-            setShadowLayer(w * 0.006f, 0f, 0f, shadow)
-        }
-        val maxW = (w * 0.9f).toInt()
-        val sl = StaticLayout.Builder.obtain(t, 0, t.length, tp, maxW)
-            .setAlignment(Layout.Alignment.ALIGN_CENTER).build()
-        val y = when (posIndex) {
-            0 -> w * 0.04f
-            1 -> (h - sl.height) / 2f
-            else -> h - sl.height - w * 0.04f
-        }
-        c.save()
-        c.translate((w - maxW) / 2f, y)
-        sl.draw(c)
-        c.restore()
     }
 
     // ---------- Speichern ----------
