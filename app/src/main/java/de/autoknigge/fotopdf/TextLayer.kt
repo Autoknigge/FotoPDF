@@ -15,9 +15,9 @@ import kotlin.math.max
 object Fonts {
     val names = listOf(
         "Standard", "Schmal", "Rund", "Blase", "Graffiti", "Fein", "Schwungvoll", "Schreibschrift",
-        "Handschrift", "Notiz", "Serif", "Schreibmaschine", "Kursiv"
+        "Handschrift", "Notiz", "Serif", "Schreibmaschine", "Kursiv", "Devonshire", "Qwigley", "Böcklin", "Sunday"
     )
-    private val scale = listOf(1f, 1.1f, 1f, 1.05f, 0.9f, 1.5f, 1.2f, 0.95f, 1.4f, 1.25f, 1f, 0.9f, 1f)
+    private val scale = listOf(1f, 1.1f, 1f, 1.05f, 0.9f, 1.5f, 1.2f, 0.95f, 1.4f, 1.25f, 1f, 0.9f, 1f, 1.3f, 1.5f, 1f, 1.3f)
 
     fun scale(i: Int): Float = scale.getOrElse(i) { 1f }
 
@@ -37,6 +37,10 @@ object Fonts {
         9 -> res(ctx, R.font.caveat, Typeface.DEFAULT)
         10 -> res(ctx, R.font.source_serif_bold, Typeface.SERIF)
         11 -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        13 -> res(ctx, R.font.devonshire, Typeface.SERIF)
+        14 -> res(ctx, R.font.qwigley, Typeface.SERIF)
+        15 -> res(ctx, R.font.boecklins_universe, Typeface.SERIF)
+        16 -> res(ctx, R.font.sundayscript, Typeface.SERIF)
         else -> Typeface.create(Typeface.DEFAULT, Typeface.BOLD_ITALIC)
     }
 }

@@ -38,3 +38,4 @@ Das Projekt wurde ohne Android-SDK geschrieben und noch nicht kompiliert. Der er
 
 ## Schriften
 In der Collage mitgeliefert (SIL Open Font License 1.1): Amatic SC, Fredoka One, Source Serif Pro, Chewy, Permanent Marker, Great Vibes, Dancing Script, Pacifico, Caveat.
+Zusätzlich: Devonshire, Qwigley, Böcklins Universe (SIL OFL 1.1) und Sundayscript (1001Fonts „Free For Commercial Use“, unverändert eingebettet, nicht zum Download angeboten).
