@@ -59,7 +59,9 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:paddingTop="2dp"
-        android:text="Ein Feld in der Vorschau antippen, um sein Foto zu tauschen."
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:text="Antippen: Foto tauschen · Ziehen: Ausschnitt · Zwei Finger: zoomen · Weißen Griff ziehen: Größe der Felder"
         android:textColor="@color/text_gedimmt"
         android:textSize="12sp" />
 
@@ -146,6 +148,19 @@
                 android:textColor="@color/text_hell"
                 android:textColorHint="@color/text_gedimmt"
                 android:textSize="15sp" />
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:scrollbars="none">
+                <LinearLayout
+                    android:id="@+id/llTextFont"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="6dp" />
+            </HorizontalScrollView>
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -20,6 +20,8 @@ import android.text.TextPaint
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import android.view.ViewConfiguration
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -31,41 +33,68 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.WindowCompat
 import java.io.BufferedOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
 /** Collage aus bis zu 6 Fotos (oder ein einzelnes Foto) mit Format, Abstand, Hintergrund und Beschriftung. */
 class CollageActivity : AppCompatActivity() {
 
-    private class Lay(val label: String, val cells: List<RectF>)
+    /** Kante: -1 = 0, -2 = 1, sonst Index in sp (verschiebbare Trennlinie). */
+    private class Div(val vertical: Boolean, val p: Int, val a: Int, val b: Int)
+    private class Lay(
+        val label: String, val defaults: FloatArray, val cells: List<IntArray>,
+        val divs: List<Div>, val minGap: List<Pair<Int, Int>> = emptyList()
+    )
     private class Fmt(val label: String, val ratio: Float) // Breite / Höhe
 
+    private companion object {
+        const val Z = -1
+        const val O = -2
+        const val MIN_PART = 0.12f
+    }
+
     private val layouts = listOf(
-        Lay("1 Foto", listOf(RectF(0f, 0f, 1f, 1f))),
-        Lay("2 nebeneinander", listOf(RectF(0f, 0f, .5f, 1f), RectF(.5f, 0f, 1f, 1f))),
-        Lay("2 übereinander", listOf(RectF(0f, 0f, 1f, .5f), RectF(0f, .5f, 1f, 1f))),
-        Lay("3: eins groß", listOf(RectF(0f, 0f, 1f, .5f), RectF(0f, .5f, .5f, 1f), RectF(.5f, .5f, 1f, 1f))),
+        Lay("1 Foto", floatArrayOf(), listOf(intArrayOf(Z, O, Z, O)), emptyList()),
         Lay(
-            "3 nebeneinander",
-            listOf(RectF(0f, 0f, 1f / 3f, 1f), RectF(1f / 3f, 0f, 2f / 3f, 1f), RectF(2f / 3f, 0f, 1f, 1f))
+            "2 nebeneinander", floatArrayOf(.5f),
+            listOf(intArrayOf(Z, 0, Z, O), intArrayOf(0, O, Z, O)), listOf(Div(true, 0, Z, O))
         ),
         Lay(
-            "4 im Raster",
-            listOf(RectF(0f, 0f, .5f, .5f), RectF(.5f, 0f, 1f, .5f), RectF(0f, .5f, .5f, 1f), RectF(.5f, .5f, 1f, 1f))
+            "2 übereinander", floatArrayOf(.5f),
+            listOf(intArrayOf(Z, O, Z, 0), intArrayOf(Z, O, 0, O)), listOf(Div(false, 0, Z, O))
         ),
         Lay(
-            "6 im Raster",
+            "3: eins groß", floatArrayOf(.5f, .5f),
+            listOf(intArrayOf(Z, O, Z, 0), intArrayOf(Z, 1, 0, O), intArrayOf(1, O, 0, O)),
+            listOf(Div(false, 0, Z, O), Div(true, 1, 0, O))
+        ),
+        Lay(
+            "3 nebeneinander", floatArrayOf(1f / 3f, 2f / 3f),
+            listOf(intArrayOf(Z, 0, Z, O), intArrayOf(0, 1, Z, O), intArrayOf(1, O, Z, O)),
+            listOf(Div(true, 0, Z, O), Div(true, 1, Z, O)), listOf(0 to 1)
+        ),
+        Lay(
+            "4 im Raster", floatArrayOf(.5f, .5f),
+            listOf(intArrayOf(Z, 0, Z, 1), intArrayOf(0, O, Z, 1), intArrayOf(Z, 0, 1, O), intArrayOf(0, O, 1, O)),
+            listOf(Div(true, 0, Z, O), Div(false, 1, Z, O))
+        ),
+        Lay(
+            "6 im Raster", floatArrayOf(.5f, 1f / 3f, 2f / 3f),
             listOf(
-                RectF(0f, 0f, .5f, 1f / 3f), RectF(.5f, 0f, 1f, 1f / 3f),
-                RectF(0f, 1f / 3f, .5f, 2f / 3f), RectF(.5f, 1f / 3f, 1f, 2f / 3f),
-                RectF(0f, 2f / 3f, .5f, 1f), RectF(.5f, 2f / 3f, 1f, 1f)
-            )
+                intArrayOf(Z, 0, Z, 1), intArrayOf(0, O, Z, 1),
+                intArrayOf(Z, 0, 1, 2), intArrayOf(0, O, 1, 2),
+                intArrayOf(Z, 0, 2, O), intArrayOf(0, O, 2, O)
+            ),
+            listOf(Div(true, 0, Z, O), Div(false, 1, Z, O), Div(false, 2, Z, O)), listOf(1 to 2)
         )
     )
 
@@ -83,6 +112,18 @@ class CollageActivity : AppCompatActivity() {
     private val textColors = listOf(0xFFFFFFFF.toInt(), 0xFF111111.toInt(), 0xFFD4AF37.toInt(), 0xFFE53935.toInt())
     private val textPositions = listOf("Oben", "Mitte", "Unten")
     private val textSizes = listOf("Klein" to 0.04f, "Mittel" to 0.065f, "Groß" to 0.1f)
+    private val fontNames = listOf("Standard", "Schmal", "Rund", "Serif", "Handschrift", "Schreibmaschine", "Kursiv")
+    private val fontScale = listOf(1f, 1.1f, 1f, 1f, 1.4f, 0.9f, 1f)
+
+    private fun fontFace(i: Int): Typeface = when (i) {
+        0 -> Typeface.DEFAULT_BOLD
+        1 -> Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        2 -> ResourcesCompat.getFont(this, R.font.fredoka_one) ?: Typeface.DEFAULT_BOLD
+        3 -> ResourcesCompat.getFont(this, R.font.source_serif_bold) ?: Typeface.SERIF
+        4 -> ResourcesCompat.getFont(this, R.font.amatic_bold) ?: Typeface.DEFAULT
+        5 -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        else -> Typeface.create(Typeface.DEFAULT, Typeface.BOLD_ITALIC)
+    }
 
     private lateinit var adManager: AdManager
     private lateinit var preview: ImageView
@@ -98,6 +139,22 @@ class CollageActivity : AppCompatActivity() {
     private var posIndex = 2
     private var sizeIndex = 1
     private var textColorIndex = 0
+    private var fontIndex = 0
+    private var sp = layouts[1].defaults.copyOf()
+    private val zoom = FloatArray(6) { 1f }
+    private val panX = FloatArray(6)
+    private val panY = FloatArray(6)
+
+    // Touch-Zustand
+    private var dragDiv: Div? = null
+    private var dragCell = -1
+    private var downX = 0f
+    private var downY = 0f
+    private var lastX = 0f
+    private var lastY = 0f
+    private var moved = false
+    private var multi = false
+    private lateinit var scaler: ScaleGestureDetector
     private var pendingCell = -1
     private var busy = false
 
@@ -106,6 +163,7 @@ class CollageActivity : AppCompatActivity() {
     private val gapViews = ArrayList<TextView>()
     private val posViews = ArrayList<TextView>()
     private val sizeViews = ArrayList<TextView>()
+    private val fontViews = ArrayList<TextView>()
     private val bgDots = ArrayList<View>()
     private val textDots = ArrayList<View>()
 
@@ -130,10 +188,49 @@ class CollageActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnNew).setOnClickListener { pickAll() }
         findViewById<View>(R.id.btnSave).setOnClickListener { save() }
 
+        val slop = ViewConfiguration.get(this).scaledTouchSlop
+        scaler = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(d: ScaleGestureDetector): Boolean {
+                val i = dragCell
+                if (i >= 0 && i < photos.size) {
+                    zoom[i] = (zoom[i] * d.scaleFactor).coerceIn(1f, 4f)
+                    clampPan(i)
+                    refresh()
+                }
+                return true
+            }
+        })
         preview.setOnTouchListener { v, ev ->
-            if (ev.action == MotionEvent.ACTION_UP) {
-                tapAt(ev.x, ev.y)
-                v.performClick()
+            scaler.onTouchEvent(ev)
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                    downX = ev.x; downY = ev.y; lastX = ev.x; lastY = ev.y
+                    moved = false; multi = false
+                    dragDiv = hitDivider(ev.x, ev.y)
+                    dragCell = if (dragDiv == null) cellAt(ev.x, ev.y) else -1
+                }
+                MotionEvent.ACTION_POINTER_DOWN -> { multi = true; moved = true }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!multi) {
+                        if (!moved && hypot(ev.x - downX, ev.y - downY) > slop) moved = true
+                        if (moved) {
+                            val dd = dragDiv
+                            if (dd != null) moveDivider(dd, ev.x, ev.y)
+                            else if (dragCell >= 0) panCell(dragCell, ev.x - lastX, ev.y - lastY)
+                        }
+                    }
+                    lastX = ev.x; lastY = ev.y
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!moved && !multi && dragDiv == null && dragCell >= 0) {
+                        pendingCell = dragCell
+                        cellPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                    v.performClick()
+                    dragDiv = null; dragCell = -1; multi = false
+                }
+                MotionEvent.ACTION_CANCEL -> { dragDiv = null; dragCell = -1; multi = false }
             }
             true
         }
@@ -143,10 +240,12 @@ class CollageActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) { refresh() }
         })
 
-        chips(R.id.llLayouts, layouts.map { it.label }, layoutViews, { layIndex }) { layIndex = it; refresh() }
+        chips(R.id.llLayouts, layouts.map { it.label }, layoutViews, { layIndex }) { setLayout(it); refresh() }
         chips(R.id.llFormats, formats.map { it.label }, formatViews, { fmtIndex }) { fmtIndex = it; refresh() }
         chips(R.id.llGaps, gaps.map { it.first }, gapViews, { gapIndex }) { gapIndex = it; refresh() }
         dots(R.id.llBg, bgColors, bgDots, { bgIndex }) { bgIndex = it; refresh() }
+        chips(R.id.llTextFont, fontNames, fontViews, { fontIndex }) { fontIndex = it; refresh() }
+        fontViews.forEachIndexed { i, v -> v.typeface = fontFace(i) }
         chips(R.id.llTextPos, textPositions, posViews, { posIndex }) { posIndex = it; refresh() }
         chips(R.id.llTextSize, textSizes.map { it.first }, sizeViews, { sizeIndex }) { sizeIndex = it; refresh() }
         dots(R.id.llTextColor, textColors, textDots, { textColorIndex }) { textColorIndex = it; refresh() }
@@ -198,7 +297,8 @@ class CollageActivity : AppCompatActivity() {
                 } else {
                     photos.clear()
                     photos.addAll(list)
-                    layIndex = when (list.size) { 1 -> 0; 2 -> 1; 3 -> 3; 4 -> 5; else -> 6 }
+                    setLayout(when (list.size) { 1 -> 0; 2 -> 1; 3 -> 3; 4 -> 5; else -> 6 })
+                    zoom.fill(1f); panX.fill(0f); panY.fill(0f)
                     syncChips()
                     refresh()
                 }
@@ -220,26 +320,127 @@ class CollageActivity : AppCompatActivity() {
                     Toast.makeText(this, "Das Foto konnte nicht geladen werden.", Toast.LENGTH_LONG).show()
                 } else {
                     if (cell < photos.size) photos[cell] = bmp else photos.add(bmp)
+                    if (cell < 6) { zoom[cell] = 1f; panX[cell] = 0f; panY[cell] = 0f }
                     refresh()
                 }
             }
         }
     }
 
-    private fun tapAt(x: Float, y: Float) {
-        val bmp = previewBmp ?: return
+    private fun setLayout(i: Int) {
+        layIndex = i
+        sp = layouts[i].defaults.copyOf()
+        syncChips()
+    }
+
+    private fun edge(e: Int): Float = when (e) { Z -> 0f; O -> 1f; else -> sp[e] }
+
+    private fun gapPx(w: Int, h: Int) = gaps[gapIndex].second * min(w, h)
+
+    private fun areaOf(w: Int, h: Int): RectF {
+        val g = gapPx(w, h)
+        return RectF(g / 2f, g / 2f, w - g / 2f, h - g / 2f)
+    }
+
+    private fun cellRaw(i: Int, w: Int, h: Int): RectF {
+        val e = layouts[layIndex].cells[i]
+        val a = areaOf(w, h)
+        return RectF(
+            a.left + edge(e[0]) * a.width(), a.top + edge(e[2]) * a.height(),
+            a.left + edge(e[1]) * a.width(), a.top + edge(e[3]) * a.height()
+        )
+    }
+
+    private fun cellRect(i: Int, w: Int, h: Int): RectF {
+        val r = cellRaw(i, w, h)
+        val g = gapPx(w, h)
+        r.inset(g / 2f, g / 2f)
+        return r
+    }
+
+    /** Bildschirmpunkt der Vorschau -> Pixel der Vorschau-Grafik (x, y, Maßstab). */
+    private fun toBmp(x: Float, y: Float): FloatArray? {
+        previewBmp ?: return null
         val m = FloatArray(9)
         preview.imageMatrix.getValues(m)
         val sc = m[0]
-        if (sc <= 0f) return
-        val nx = ((x - m[2]) / sc) / bmp.width
-        val ny = ((y - m[5]) / sc) / bmp.height
-        if (nx < 0f || ny < 0f || nx > 1f || ny > 1f) return
-        val cells = layouts[layIndex].cells
-        val idx = cells.indexOfFirst { it.contains(nx, ny) }
-        if (idx < 0) return
-        pendingCell = idx
-        cellPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        if (sc <= 0f) return null
+        return floatArrayOf((x - m[2]) / sc, (y - m[5]) / sc, sc)
+    }
+
+    private fun cellAt(x: Float, y: Float): Int {
+        val bmp = previewBmp ?: return -1
+        val p = toBmp(x, y) ?: return -1
+        for (i in layouts[layIndex].cells.indices) {
+            if (cellRaw(i, bmp.width, bmp.height).contains(p[0], p[1])) return i
+        }
+        return -1
+    }
+
+    private fun hitDivider(x: Float, y: Float): Div? {
+        val bmp = previewBmp ?: return null
+        val p = toBmp(x, y) ?: return null
+        val w = bmp.width
+        val h = bmp.height
+        val a = areaOf(w, h)
+        val tol = dp(24) / p[2]
+        var best: Div? = null
+        var bestD = Float.MAX_VALUE
+        for (d in layouts[layIndex].divs) {
+            val pos: Float
+            val d1: Float
+            val s0: Float
+            val s1: Float
+            val q: Float
+            if (d.vertical) {
+                pos = a.left + sp[d.p] * a.width(); d1 = abs(p[0] - pos)
+                s0 = a.top + edge(d.a) * a.height(); s1 = a.top + edge(d.b) * a.height(); q = p[1]
+            } else {
+                pos = a.top + sp[d.p] * a.height(); d1 = abs(p[1] - pos)
+                s0 = a.left + edge(d.a) * a.width(); s1 = a.left + edge(d.b) * a.width(); q = p[0]
+            }
+            if (d1 <= tol && q >= s0 - tol && q <= s1 + tol && d1 < bestD) { best = d; bestD = d1 }
+        }
+        return best
+    }
+
+    private fun moveDivider(d: Div, x: Float, y: Float) {
+        val bmp = previewBmp ?: return
+        val p = toBmp(x, y) ?: return
+        val a = areaOf(bmp.width, bmp.height)
+        var n = if (d.vertical) (p[0] - a.left) / a.width() else (p[1] - a.top) / a.height()
+        n = n.coerceIn(MIN_PART, 1f - MIN_PART)
+        for ((lo, hi) in layouts[layIndex].minGap) {
+            if (d.p == lo) n = min(n, sp[hi] - MIN_PART)
+            if (d.p == hi) n = max(n, sp[lo] + MIN_PART)
+        }
+        sp[d.p] = n
+        refresh()
+    }
+
+    private fun coverScale(i: Int, dst: RectF): Float {
+        val src = photos[i]
+        return max(dst.width() / src.width, dst.height() / src.height) * zoom[i]
+    }
+
+    private fun clampPan(i: Int) {
+        panX[i] = panX[i].coerceIn(-1f, 1f)
+        panY[i] = panY[i].coerceIn(-1f, 1f)
+    }
+
+    private fun panCell(i: Int, dx: Float, dy: Float) {
+        if (i >= photos.size) return
+        val bmp = previewBmp ?: return
+        val p = toBmp(0f, 0f) ?: return
+        val src = photos[i]
+        val dst = cellRect(i, bmp.width, bmp.height)
+        val cs = coverScale(i, dst)
+        val rangeX = (src.width - dst.width() / cs) / 2f
+        val rangeY = (src.height - dst.height() / cs) / 2f
+        if (rangeX > 0.5f) panX[i] -= (dx / p[2]) / cs / rangeX
+        if (rangeY > 0.5f) panY[i] -= (dy / p[2]) / cs / rangeY
+        clampPan(i)
+        refresh()
     }
 
     // ---------- Bedienelemente ----------
@@ -323,18 +524,12 @@ class CollageActivity : AppCompatActivity() {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(bgColors[bgIndex])
-        val g = gaps[gapIndex].second * min(w, h)
-        val area = RectF(g / 2f, g / 2f, w - g / 2f, h - g / 2f)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        layouts[layIndex].cells.forEachIndexed { i, n ->
-            val r = RectF(
-                area.left + n.left * area.width(), area.top + n.top * area.height(),
-                area.left + n.right * area.width(), area.top + n.bottom * area.height()
-            )
-            r.inset(g / 2f, g / 2f)
+        layouts[layIndex].cells.indices.forEach { i ->
+            val r = cellRect(i, w, h)
             val src = photos.getOrNull(i)
             if (src != null) {
-                drawCover(c, src, r, paint)
+                drawCover(c, src, r, paint, zoom[i], panX[i], panY[i])
             } else if (forPreview) {
                 val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33888888 }
                 c.drawRect(r, p)
@@ -345,18 +540,48 @@ class CollageActivity : AppCompatActivity() {
             }
         }
         drawText(c, w, h)
+        if (forPreview) drawHandles(c, w, h)
         return bmp
     }
 
-    /** Foto füllt das Feld, überstehende Ränder werden mittig abgeschnitten. */
-    private fun drawCover(c: Canvas, src: Bitmap, dst: RectF, paint: Paint) {
+    /** Griffe an den verschiebbaren Trennlinien (nur in der Vorschau, nicht im gespeicherten Bild). */
+    private fun drawHandles(c: Canvas, w: Int, h: Int) {
+        val a = areaOf(w, h)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xEEFFFFFF.toInt() }
+        val edgeP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF2E2108.toInt(); style = Paint.Style.STROKE; strokeWidth = min(w, h) * 0.004f
+        }
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99FFFFFF.toInt(); strokeWidth = min(w, h) * 0.003f }
+        val th = min(w, h) * 0.014f
+        val len = min(w, h) * 0.07f
+        for (d in layouts[layIndex].divs) {
+            if (d.vertical) {
+                val x = a.left + sp[d.p] * a.width()
+                val y0 = a.top + edge(d.a) * a.height()
+                val y1 = a.top + edge(d.b) * a.height()
+                c.drawLine(x, y0, x, y1, line)
+                val r = RectF(x - th, (y0 + y1) / 2f - len, x + th, (y0 + y1) / 2f + len)
+                c.drawRoundRect(r, th, th, fill); c.drawRoundRect(r, th, th, edgeP)
+            } else {
+                val y = a.top + sp[d.p] * a.height()
+                val x0 = a.left + edge(d.a) * a.width()
+                val x1 = a.left + edge(d.b) * a.width()
+                c.drawLine(x0, y, x1, y, line)
+                val r = RectF((x0 + x1) / 2f - len, y - th, (x0 + x1) / 2f + len, y + th)
+                c.drawRoundRect(r, th, th, fill); c.drawRoundRect(r, th, th, edgeP)
+            }
+        }
+    }
+
+    /** Foto füllt das Feld; zoom >= 1 vergrößert, pan (-1..1) verschiebt den sichtbaren Ausschnitt. */
+    private fun drawCover(c: Canvas, src: Bitmap, dst: RectF, paint: Paint, zoom: Float, px: Float, py: Float) {
         if (dst.width() <= 0f || dst.height() <= 0f) return
-        val sc = max(dst.width() / src.width, dst.height() / src.height)
-        val sw = dst.width() / sc
-        val sh = dst.height() / sc
-        val left = ((src.width - sw) / 2f).toInt()
-        val top = ((src.height - sh) / 2f).toInt()
-        c.drawBitmap(src, Rect(left, top, (left + sw).toInt(), (top + sh).toInt()), dst, paint)
+        val sc = max(dst.width() / src.width, dst.height() / src.height) * zoom
+        val sw = min(src.width.toFloat(), dst.width() / sc)
+        val sh = min(src.height.toFloat(), dst.height() / sc)
+        val left = ((src.width - sw) * (px + 1f) / 2f).coerceIn(0f, src.width - sw)
+        val top = ((src.height - sh) * (py + 1f) / 2f).coerceIn(0f, src.height - sh)
+        c.drawBitmap(src, Rect(left.toInt(), top.toInt(), (left + sw).toInt(), (top + sh).toInt()), dst, paint)
     }
 
     private fun drawText(c: Canvas, w: Int, h: Int) {
@@ -365,8 +590,8 @@ class CollageActivity : AppCompatActivity() {
         val col = textColors[textColorIndex]
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = col
-            textSize = w * textSizes[sizeIndex].second
-            typeface = Typeface.DEFAULT_BOLD
+            textSize = w * textSizes[sizeIndex].second * fontScale[fontIndex]
+            typeface = fontFace(fontIndex)
             val shadow = if (col == 0xFF111111.toInt()) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
             setShadowLayer(w * 0.006f, 0f, 0f, shadow)
         }

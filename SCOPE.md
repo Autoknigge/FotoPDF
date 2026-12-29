@@ -50,3 +50,5 @@ Muster wie Video-Teiler: GitHub-Build (Actions), Gratis-Version mit AdMob-Banner
 - Pro-Version / App-Start-Anzeige (noch nicht entschieden, siehe README)
 - Eigene Kamera-Aufnahme für Fotos, Filter, Helligkeit/Korrekturen, Text/Sticker, PDF-Passwort, Texterkennung, Drag-and-drop-Sortierung
 - Mehrsprachigkeit
+
+- Collage: Trennlinien verschiebbar, Foto-Ausschnitt ziehen/zoomen (bis 4-fach), 7 Schriftarten (3 mitgeliefert, OFL).
