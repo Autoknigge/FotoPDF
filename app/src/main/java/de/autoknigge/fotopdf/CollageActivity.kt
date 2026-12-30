@@ -196,7 +196,16 @@ class CollageActivity : AppCompatActivity() {
                     dragDiv = if (dragText) null else hitDivider(ev.x, ev.y)
                     dragCell = if (dragText || dragDiv != null) -1 else cellAt(ev.x, ev.y)
                 }
-                MotionEvent.ACTION_POINTER_DOWN -> { multi = true; moved = true }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    multi = true; moved = true
+                    if (!dragText && ev.pointerCount >= 2) {
+                        val mx = (ev.getX(0) + ev.getX(1)) / 2f
+                        val my = (ev.getY(0) + ev.getY(1)) / 2f
+                        if (textHit(ev.getX(0), ev.getY(0)) || textHit(ev.getX(1), ev.getY(1)) || textHit(mx, my)) {
+                            dragText = true; dragDiv = null; dragCell = -1
+                        }
+                    }
+                }
                 MotionEvent.ACTION_MOVE -> {
                     if (!multi) {
                         if (!moved && hypot(ev.x - downX, ev.y - downY) > slop) moved = true
@@ -365,7 +374,7 @@ class CollageActivity : AppCompatActivity() {
     private fun textHit(x: Float, y: Float): Boolean {
         val r = lastTextRect ?: return false
         val p = toBmp(x, y) ?: return false
-        val tol = dp(12) / p[2]
+        val tol = dp(26) / p[2]
         return RectF(r).apply { inset(-tol, -tol) }.contains(p[0], p[1])
     }
 
