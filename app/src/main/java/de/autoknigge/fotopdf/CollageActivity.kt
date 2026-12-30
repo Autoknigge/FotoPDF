@@ -124,6 +124,20 @@ class CollageActivity : AppCompatActivity() {
     private val textLayer = TextLayer()
     private var lastTextRect: RectF? = null
     private var dragText = false
+    private var reorder = false
+    private var reorderFrom = -1
+    private var reorderTo = -1
+    private var reorderPt: FloatArray? = null
+    private val longPress = Runnable {
+        if (dragCell >= 0 && dragCell < photos.size && photos.size > 1 && !moved && !multi && !dragText && dragDiv == null) {
+            reorder = true
+            reorderFrom = dragCell
+            reorderTo = dragCell
+            reorderPt = toBmp(downX, downY)
+            preview.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            refresh()
+        }
+    }
     private var sp = layouts[1].defaults.copyOf()
     private val zoom = FloatArray(6) { 1f }
     private val panX = FloatArray(6)
@@ -195,8 +209,13 @@ class CollageActivity : AppCompatActivity() {
                     dragText = textHit(ev.x, ev.y)
                     dragDiv = if (dragText) null else hitDivider(ev.x, ev.y)
                     dragCell = if (dragText || dragDiv != null) -1 else cellAt(ev.x, ev.y)
+                    reorder = false
+                    v.removeCallbacks(longPress)
+                    if (dragCell >= 0) v.postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
                 }
                 MotionEvent.ACTION_POINTER_DOWN -> {
+                    v.removeCallbacks(longPress)
+                    if (reorder) { reorder = false; reorderFrom = -1; reorderTo = -1; reorderPt = null; refresh() }
                     multi = true; moved = true
                     if (!dragText && ev.pointerCount >= 2) {
                         val mx = (ev.getX(0) + ev.getX(1)) / 2f
@@ -207,8 +226,12 @@ class CollageActivity : AppCompatActivity() {
                     }
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (!multi) {
-                        if (!moved && hypot(ev.x - downX, ev.y - downY) > slop) moved = true
+                    if (reorder) {
+                        reorderPt = toBmp(ev.x, ev.y)
+                        reorderTo = cellAt(ev.x, ev.y)
+                        refresh()
+                    } else if (!multi) {
+                        if (!moved && hypot(ev.x - downX, ev.y - downY) > slop) { moved = true; v.removeCallbacks(longPress) }
                         if (moved) {
                             val dd = dragDiv
                             if (dragText) moveText(ev.x - lastX, ev.y - lastY)
@@ -219,14 +242,25 @@ class CollageActivity : AppCompatActivity() {
                     lastX = ev.x; lastY = ev.y
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved && !multi && !dragText && dragDiv == null && dragCell >= 0) {
+                    v.removeCallbacks(longPress)
+                    if (reorder) {
+                        val a = reorderFrom
+                        val b = reorderTo
+                        if (a >= 0 && b >= 0 && a != b && a < photos.size && b < photos.size) swapCells(a, b)
+                        reorder = false; reorderFrom = -1; reorderTo = -1; reorderPt = null
+                        refresh()
+                    } else if (!moved && !multi && !dragText && dragDiv == null && dragCell >= 0) {
                         pendingCell = dragCell
                         cellPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                     v.performClick()
                     dragDiv = null; dragCell = -1; multi = false; dragText = false
                 }
-                MotionEvent.ACTION_CANCEL -> { dragDiv = null; dragCell = -1; multi = false; dragText = false }
+                MotionEvent.ACTION_CANCEL -> {
+                    v.removeCallbacks(longPress)
+                    if (reorder) { reorder = false; reorderFrom = -1; reorderTo = -1; reorderPt = null; refresh() }
+                    dragDiv = null; dragCell = -1; multi = false; dragText = false
+                }
             }
             true
         }
@@ -369,6 +403,37 @@ class CollageActivity : AppCompatActivity() {
             if (cellRaw(i, bmp.width, bmp.height).contains(p[0], p[1])) return i
         }
         return -1
+    }
+
+    private fun swapCells(a: Int, b: Int) {
+        val t = photos[a]; photos[a] = photos[b]; photos[b] = t
+        val z = zoom[a]; zoom[a] = zoom[b]; zoom[b] = z
+        val px = panX[a]; panX[a] = panX[b]; panX[b] = px
+        val py = panY[a]; panY[a] = panY[b]; panY[b] = py
+    }
+
+    private fun drawReorder(c: Canvas, w: Int, h: Int) {
+        val from = reorderFrom
+        if (from < 0 || from >= photos.size) return
+        val dim = Paint().apply { color = 0x88000000.toInt() }
+        c.drawRect(cellRect(from, w, h), dim)
+        val to = reorderTo
+        val sw = min(w, h) * 0.012f
+        if (to >= 0 && to != from && to < photos.size) {
+            val hl = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4AF37.toInt(); style = Paint.Style.STROKE; strokeWidth = sw * 1.6f }
+            val r = cellRect(to, w, h)
+            r.inset(sw, sw)
+            c.drawRect(r, hl)
+        }
+        val pt = reorderPt ?: return
+        val src = cellRect(from, w, h)
+        val fw = src.width() * 0.55f
+        val fh = src.height() * 0.55f
+        val dst = RectF(pt[0] - fw / 2f, pt[1] - fh / 2f, pt[0] + fw / 2f, pt[1] + fh / 2f)
+        val ap = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = 215 }
+        drawCover(c, photos[from], dst, ap, zoom[from], panX[from], panY[from])
+        val bp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = sw }
+        c.drawRect(dst, bp)
     }
 
     private fun textHit(x: Float, y: Float): Boolean {
@@ -548,6 +613,7 @@ class CollageActivity : AppCompatActivity() {
                 c.drawText("+", r.centerX(), r.centerY() + tp.textSize / 3f, tp)
             }
         }
+        if (forPreview && reorderFrom >= 0) drawReorder(c, w, h)
         val tr = TextDraw.draw(c, this, textLayer, w, h)
         if (forPreview) { lastTextRect = tr; drawHandles(c, w, h) }
         return bmp

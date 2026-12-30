@@ -61,7 +61,7 @@
         android:paddingTop="2dp"
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
-        android:text="Antippen: Foto tauschen · Ziehen: Ausschnitt · Zwei Finger: zoomen · Weißen Griff ziehen: Größe der Felder · Text ziehen, mit zwei Fingern Größe ändern"
+        android:text="Antippen: Foto tauschen · Ziehen: Ausschnitt · Zwei Finger: zoomen · Weißen Griff ziehen: Größe der Felder · Text ziehen, mit zwei Fingern Größe ändern · Foto lange drücken und ziehen: Reihenfolge tauschen"
         android:textColor="@color/text_gedimmt"
         android:textSize="12sp" />
 
