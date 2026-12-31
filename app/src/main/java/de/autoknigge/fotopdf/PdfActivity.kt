@@ -212,9 +212,26 @@ class PdfActivity : AppCompatActivity() {
         val filter = when (rgFilter.checkedRadioButtonId) {
             R.id.rbFilterContrast -> 1
             R.id.rbFilterBw -> 2
+            R.id.rbFilterDoc -> 3
             else -> 0
         }
         if (filter == 2) maxSide = minOf(maxSide, 2200)
+
+        val margin = when (findViewById<RadioGroup>(R.id.rgMargin).checkedRadioButtonId) {
+            R.id.rbMarNone -> 0f
+            R.id.rbMarSmall -> 14f
+            else -> 28f
+        }
+        val orient = when (findViewById<RadioGroup>(R.id.rgOrient).checkedRadioButtonId) {
+            R.id.rbOrPortrait -> 1
+            R.id.rbOrLandscape -> 2
+            else -> 0
+        }
+        val today = SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY).format(Date())
+        val layout = PageLayout(
+            orient, margin, findViewById<CheckBox>(R.id.cbPageNum).isChecked,
+            findViewById<EditText>(R.id.etCaption).text.toString().trim().replace("{datum}", today)
+        )
 
         val snapshot = items.map { it.copy() }
         busy = true
@@ -226,7 +243,7 @@ class PdfActivity : AppCompatActivity() {
         worker.execute {
             val result = try {
                 Result.success(
-                    PdfExporter.export(this, snapshot, a4, maxSide, quality, fileName, target, filter) { done ->
+                    PdfExporter.export(this, snapshot, a4, maxSide, quality, fileName, target, filter, layout) { done ->
                         runOnUiThread { progress.progress = done }
                     }
                 )

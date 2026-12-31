@@ -118,6 +118,34 @@
                     android:paddingEnd="6dp" />
             </HorizontalScrollView>
 
+            <TextView style="@style/CollageHead" android:text="Ecken" />
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+                <LinearLayout
+                    android:id="@+id/llCorners"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="6dp" />
+            </HorizontalScrollView>
+
+            <TextView style="@style/CollageHead" android:text="Rahmen um jedes Foto" />
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+                <LinearLayout
+                    android:id="@+id/llFrames"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="6dp" />
+            </HorizontalScrollView>
+
             <TextView style="@style/CollageHead" android:text="Hintergrund" />
             <HorizontalScrollView
                 android:layout_width="match_parent"

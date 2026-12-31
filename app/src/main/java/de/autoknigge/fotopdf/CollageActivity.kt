@@ -88,6 +88,14 @@ class CollageActivity : AppCompatActivity() {
             listOf(Div(true, 0, Z, O), Div(false, 1, Z, O))
         ),
         Lay(
+            "5 Fotos", floatArrayOf(.5f, .5f, 1f / 3f, 2f / 3f),
+            listOf(
+                intArrayOf(Z, 1, Z, 0), intArrayOf(1, O, Z, 0),
+                intArrayOf(Z, 2, 0, O), intArrayOf(2, 3, 0, O), intArrayOf(3, O, 0, O)
+            ),
+            listOf(Div(false, 0, Z, O), Div(true, 1, Z, 0), Div(true, 2, 0, O), Div(true, 3, 0, O)), listOf(2 to 3)
+        ),
+        Lay(
             "6 im Raster", floatArrayOf(.5f, 1f / 3f, 2f / 3f),
             listOf(
                 intArrayOf(Z, 0, Z, 1), intArrayOf(0, O, Z, 1),
@@ -104,6 +112,13 @@ class CollageActivity : AppCompatActivity() {
     )
 
     private val gaps = listOf("Kein" to 0f, "Dünn" to 0.01f, "Mittel" to 0.025f, "Breit" to 0.05f)
+
+    private val corners = listOf("Eckig" to 0f, "Leicht" to 0.06f, "Rund" to 0.15f, "Sehr rund" to 0.32f)
+    private val frames = listOf("Kein" to 0, "Weiß" to 0xFFFFFFFF.toInt(), "Schwarz" to 0xFF111111.toInt(), "Gold" to 0xFFD4AF37.toInt())
+    private var cornerIndex = 0
+    private var frameIndex = 0
+    private val cornerViews = ArrayList<TextView>()
+    private val frameViews = ArrayList<TextView>()
 
     private val bgColors = listOf(
         0xFFFFFFFF.toInt(), 0xFFF3EFE0.toInt(), 0xFF111111.toInt(), 0xFFD4AF37.toInt(),
@@ -273,6 +288,8 @@ class CollageActivity : AppCompatActivity() {
         chips(R.id.llLayouts, layouts.map { it.label }, layoutViews, { layIndex }) { setLayout(it); refresh() }
         chips(R.id.llFormats, formats.map { it.label }, formatViews, { fmtIndex }) { fmtIndex = it; refresh() }
         chips(R.id.llGaps, gaps.map { it.first }, gapViews, { gapIndex }) { gapIndex = it; refresh() }
+        chips(R.id.llCorners, corners.map { it.first }, cornerViews, { cornerIndex }) { cornerIndex = it; refresh() }
+        chips(R.id.llFrames, frames.map { it.first }, frameViews, { frameIndex }) { frameIndex = it; refresh() }
         dots(R.id.llBg, bgColors, bgDots, { bgIndex }) { bgIndex = it; refresh() }
         chips(R.id.llTextFont, Fonts.names, fontViews, { textLayer.font }) { textLayer.font = it; refresh() }
         fontViews.forEachIndexed { i, v -> v.typeface = Fonts.face(this, i) }
@@ -603,7 +620,21 @@ class CollageActivity : AppCompatActivity() {
             val r = cellRect(i, w, h)
             val src = photos.getOrNull(i)
             if (src != null) {
+                val rad = corners[cornerIndex].second * min(r.width(), r.height())
+                if (rad > 0f) {
+                    c.save()
+                    c.clipPath(android.graphics.Path().apply { addRoundRect(r, rad, rad, android.graphics.Path.Direction.CW) })
+                }
                 drawCover(c, src, r, paint, zoom[i], panX[i], panY[i])
+                if (rad > 0f) c.restore()
+                if (frameIndex > 0) {
+                    val sw = min(w, h) * 0.008f
+                    val fp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        style = Paint.Style.STROKE; strokeWidth = sw; color = frames[frameIndex].second
+                    }
+                    val ir = RectF(r.left + sw / 2f, r.top + sw / 2f, r.right - sw / 2f, r.bottom - sw / 2f)
+                    c.drawRoundRect(ir, rad, rad, fp)
+                }
             } else if (forPreview) {
                 val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33888888 }
                 c.drawRect(r, p)

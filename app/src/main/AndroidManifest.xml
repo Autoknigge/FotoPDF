@@ -66,6 +66,13 @@
         </activity>
 
         <activity
+            android:name=".EditActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:label="Foto bearbeiten"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".CollageActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"

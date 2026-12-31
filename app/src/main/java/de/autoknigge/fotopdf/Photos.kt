@@ -104,6 +104,62 @@ object Photos {
     }
 
     /**
+     * „Dokument“: Papier wird weiß, Schatten und ungleiches Licht verschwinden, Farben bleiben.
+     * Die Helligkeit des Papiers wird aus einer stark verkleinerten Kopie geschätzt (je größer die Fläche,
+     * desto glatter), dann wird jedes Pixel durch diesen Wert geteilt.
+     */
+    private fun documentClean(src: Bitmap): Bitmap {
+        val w = src.width
+        val h = src.height
+        val small = Bitmap.createScaledBitmap(src, max(1, w / 24), max(1, h / 24), true)
+        // Dunkle Schrift soll den Hintergrund nicht herunterziehen: Maximum über die Nachbarschaft (Aufhellen).
+        val sw = small.width
+        val sh = small.height
+        val sp = IntArray(sw * sh)
+        small.getPixels(sp, 0, sw, 0, 0, sw, sh)
+        small.recycle()
+        val lum = FloatArray(sw * sh) { i ->
+            val p = sp[i]
+            0.299f * ((p shr 16) and 255) + 0.587f * ((p shr 8) and 255) + 0.114f * (p and 255)
+        }
+        val r = 2
+        val mx = FloatArray(sw * sh)
+        for (y in 0 until sh) for (x in 0 until sw) {
+            var m = 0f
+            for (yy in max(0, y - r)..min(sh - 1, y + r)) for (xx in max(0, x - r)..min(sw - 1, x + r)) {
+                if (lum[yy * sw + xx] > m) m = lum[yy * sw + xx]
+            }
+            mx[y * sw + x] = m
+        }
+        val bgSmall = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
+        bgSmall.setPixels(IntArray(sw * sh) { i -> val v = mx[i].toInt().coerceIn(0, 255); (0xFF shl 24) or (v shl 16) or (v shl 8) or v }, 0, sw, 0, 0, sw, sh)
+        val bg = Bitmap.createScaledBitmap(bgSmall, w, h, true)
+        bgSmall.recycle()
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val rowsPerBand = 48
+        val a = IntArray(w * rowsPerBand)
+        val b = IntArray(w * rowsPerBand)
+        var y = 0
+        while (y < h) {
+            val rows = min(rowsPerBand, h - y)
+            src.getPixels(a, 0, w, 0, y, w, rows)
+            bg.getPixels(b, 0, w, 0, y, w, rows)
+            for (i in 0 until w * rows) {
+                val m = max(60f, ((b[i] shr 8) and 0xFF).toFloat())
+                val k = 250f / m
+                val rr = (((a[i] shr 16) and 255) * k).toInt().coerceIn(0, 255)
+                val gg = (((a[i] shr 8) and 255) * k).toInt().coerceIn(0, 255)
+                val bb = ((a[i] and 255) * k).toInt().coerceIn(0, 255)
+                a[i] = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
+            }
+            out.setPixels(a, 0, w, 0, y, w, rows)
+            y += rows
+        }
+        bg.recycle()
+        return out
+    }
+
+    /**
      * Farbfilter für Dokumente: 1 = Graustufen mit mehr Kontrast und hellerem Papier,
      * 2 = Schwarzweiß mit örtlicher Schwelle (gleicht Schatten und ungleiches Licht aus).
      * Gibt [src] unverändert zurück (Filter 0) oder ein neues Bild.
@@ -112,6 +168,7 @@ object Photos {
         if (filter == 0) return src
         val w = src.width
         val h = src.height
+        if (filter == 3) return documentClean(src)
         val gray = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val gc = Canvas(gray)
         val cm = android.graphics.ColorMatrix().apply { setSaturation(0f) }

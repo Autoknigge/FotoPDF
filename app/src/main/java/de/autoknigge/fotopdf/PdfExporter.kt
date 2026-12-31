@@ -9,14 +9,16 @@ import android.provider.MediaStore
 import java.io.BufferedOutputStream
 import kotlin.math.min
 
+/** Seitenaufbau: [orient] 0 = nach Foto, 1 = Hochformat, 2 = Querformat; [margin] in Punkt; Beschriftung unter dem Foto. */
+class PageLayout(val orient: Int, val margin: Float, val pageNumbers: Boolean, val caption: String)
+
 class ExportResult(val uri: Uri, val fileName: String, val pages: Int, val skipped: Int, val custom: Boolean)
 
 object PdfExporter {
 
     private const val A4_W = 595f
     private const val A4_H = 842f
-    private const val MARGIN = 28f
-    private const val PT_PER_PX = 72f / 150f // „Bildgröße“: Seite entspricht 150 dpi
+        private const val PT_PER_PX = 72f / 150f // „Bildgröße“: Seite entspricht 150 dpi
 
     fun export(
         ctx: Context,
@@ -27,6 +29,7 @@ object PdfExporter {
         fileName: String,
         customTarget: Uri?,
         filter: Int,
+        layout: PageLayout,
         onProgress: (Int) -> Unit
     ): ExportResult {
         val resolver = ctx.contentResolver
@@ -63,7 +66,7 @@ object PdfExporter {
                     } else {
                         try {
                             val jpg = Photos.toJpeg(bmp, item.rotation, jpegQuality, filter)
-                            addPage(pdf, jpg, a4)
+                            addPage(pdf, jpg, a4, layout, index + 1, items.size)
                             pages++
                         } finally {
                             bmp.recycle()
@@ -95,22 +98,33 @@ object PdfExporter {
         }
     }
 
-    private fun addPage(pdf: PdfWriter, jpg: JpegResult, a4: Boolean) {
+    private fun addPage(pdf: PdfWriter, jpg: JpegResult, a4: Boolean, lay: PageLayout, number: Int, total: Int) {
         val w = jpg.width.toFloat()
         val h = jpg.height.toFloat()
+        val hasText = lay.pageNumbers || lay.caption.isNotEmpty()
+        val text = listOf(
+            lay.caption,
+            if (lay.pageNumbers) "Seite $number von $total" else ""
+        ).filter { it.isNotEmpty() }.joinToString("  ·  ").ifEmpty { null }
+        val band = if (hasText) 26f else 0f // Platz für die Beschriftung unten
 
         if (a4) {
-            val landscape = w > h
+            val landscape = when (lay.orient) { 1 -> false; 2 -> true; else -> w > h }
             val pw = if (landscape) A4_H else A4_W
             val ph = if (landscape) A4_W else A4_H
-            val s = min((pw - 2 * MARGIN) / w, (ph - 2 * MARGIN) / h)
+            val mTop = lay.margin
+            val mSide = lay.margin
+            val mBottom = maxOf(lay.margin, band)
+            val s = min((pw - 2 * mSide) / w, (ph - mTop - mBottom) / h)
             val dw = w * s
             val dh = h * s
-            pdf.addPage(jpg.bytes, jpg.width, jpg.height, pw, ph, (pw - dw) / 2f, (ph - dh) / 2f, dw, dh)
+            val x = (pw - dw) / 2f
+            val y = mBottom + ((ph - mTop - mBottom) - dh) / 2f
+            pdf.addPage(jpg.bytes, jpg.width, jpg.height, pw, ph, x, y, dw, dh, text, 10f)
         } else {
             val pw = (w * PT_PER_PX).coerceIn(72f, 14400f)
-            val ph = (h * PT_PER_PX).coerceIn(72f, 14400f)
-            pdf.addPage(jpg.bytes, jpg.width, jpg.height, pw, ph, 0f, 0f, pw, ph)
+            val ih = (h * PT_PER_PX).coerceIn(72f, 14400f)
+            pdf.addPage(jpg.bytes, jpg.width, jpg.height, pw, ih + band, 0f, band, pw, ih, text, 10f)
         }
     }
 }

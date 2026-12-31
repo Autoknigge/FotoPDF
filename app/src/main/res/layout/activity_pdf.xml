@@ -221,6 +221,98 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:text="Ausrichtung (bei A4)"
+            android:textColor="@color/gold"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgOrient"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbOrAuto"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                
+                android:buttonTint="@color/gold"
+                android:checked="true"
+                android:text="Automatisch"
+                android:textColor="@color/text_hell" />
+
+            <RadioButton
+                android:id="@+id/rbOrPortrait"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:buttonTint="@color/gold"
+                
+                android:text="Hochformat"
+                android:textColor="@color/text_hell" />
+
+            <RadioButton
+                android:id="@+id/rbOrLandscape"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:buttonTint="@color/gold"
+                
+                android:text="Querformat"
+                android:textColor="@color/text_hell" />
+
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Rand um das Foto (bei A4)"
+            android:textColor="@color/gold"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgMargin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbMarNone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                
+                android:buttonTint="@color/gold"
+                
+                android:text="Kein"
+                android:textColor="@color/text_hell" />
+
+            <RadioButton
+                android:id="@+id/rbMarSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:buttonTint="@color/gold"
+                
+                android:text="Schmal"
+                android:textColor="@color/text_hell" />
+
+            <RadioButton
+                android:id="@+id/rbMarNormal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:buttonTint="@color/gold"
+                android:checked="true"
+                android:text="Normal"
+                android:textColor="@color/text_hell" />
+
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:text="Qualität"
             android:textColor="@color/gold"
             android:textSize="13sp"
@@ -287,7 +379,7 @@
                 android:id="@+id/rbFilterContrast"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="2dp"
                 android:buttonTint="@color/gold"
                 android:text="Kontrast"
                 android:textColor="@color/text_hell" />
@@ -296,11 +388,59 @@
                 android:id="@+id/rbFilterBw"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="2dp"
                 android:buttonTint="@color/gold"
                 android:text="Schwarzweiß"
                 android:textColor="@color/text_hell" />
+
+            <RadioButton
+                android:id="@+id/rbFilterDoc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:buttonTint="@color/gold"
+                android:text="Dokument"
+                android:textColor="@color/text_hell" />
         </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="„Dokument“ macht das Papier weiß, entfernt Schatten und behält die Farben."
+            android:textColor="@color/text_hell"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Beschriftung unter jedem Foto"
+            android:textColor="@color/gold"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <CheckBox
+            android:id="@+id/cbPageNum"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:buttonTint="@color/gold"
+            android:text="Seitenzahl („Seite 2 von 5“)"
+            android:textColor="@color/text_hell"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/etCaption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/gold"
+            android:hint="Text, z. B. Rechnung März · {datum}"
+            android:imeOptions="actionDone"
+            android:inputType="text"
+            android:maxLength="80"
+            android:maxLines="1"
+            android:textColor="@color/text_hell"
+            android:textColorHint="#C9D8CE"
+            android:textSize="14sp" />
 
         <CheckBox
             android:id="@+id/cbAsk"
