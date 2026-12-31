@@ -33,6 +33,19 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="false"
+        android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="8dp">
+
     <LinearLayout
         android:id="@+id/btnAdd"
         android:layout_width="match_parent"
@@ -150,8 +163,7 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="220dp">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvPhotos"
@@ -201,21 +213,25 @@
 
             <RadioButton
                 android:id="@+id/rbA4"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:buttonTint="@color/gold"
                 android:checked="true"
                 android:text="A4 mit Rand"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
 
             <RadioButton
                 android:id="@+id/rbOriginal"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:buttonTint="@color/gold"
                 android:text="Bildgröße"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
         </RadioGroup>
 
         <TextView
@@ -234,33 +250,39 @@
 
             <RadioButton
                 android:id="@+id/rbOrAuto"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 
                 android:buttonTint="@color/gold"
                 android:checked="true"
                 android:text="Automatisch"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
 
             <RadioButton
                 android:id="@+id/rbOrPortrait"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:buttonTint="@color/gold"
                 
                 android:text="Hochformat"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
 
             <RadioButton
                 android:id="@+id/rbOrLandscape"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:buttonTint="@color/gold"
                 
                 android:text="Querformat"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
 
         </RadioGroup>
 
@@ -280,33 +302,39 @@
 
             <RadioButton
                 android:id="@+id/rbMarNone"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 
                 android:buttonTint="@color/gold"
                 
                 android:text="Kein"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
 
             <RadioButton
                 android:id="@+id/rbMarSmall"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:buttonTint="@color/gold"
                 
                 android:text="Schmal"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
 
             <RadioButton
                 android:id="@+id/rbMarNormal"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:buttonTint="@color/gold"
                 android:checked="true"
                 android:text="Normal"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
 
         </RadioGroup>
 
@@ -326,30 +354,36 @@
 
             <RadioButton
                 android:id="@+id/rbHigh"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:buttonTint="@color/gold"
                 android:text="Hoch"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
 
             <RadioButton
                 android:id="@+id/rbMid"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:buttonTint="@color/gold"
                 android:checked="true"
                 android:text="Mittel"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
 
             <RadioButton
                 android:id="@+id/rbLow"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:buttonTint="@color/gold"
                 android:text="Klein"
-                android:textColor="@color/text_hell" />
+                android:textColor="@color/text_hell"
+                android:textSize="14sp" />
         </RadioGroup>
 
         <TextView
@@ -364,7 +398,7 @@
             android:id="@+id/rgFilter"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <RadioButton
                 android:id="@+id/rbFilterOrig"
@@ -463,6 +497,9 @@
             android:textColor="@color/text_hell"
             android:textColorHint="#C9D8CE" />
     </LinearLayout>
+
+    </LinearLayout>
+    </ScrollView>
 
     <LinearLayout
         android:id="@+id/btnCreate"
